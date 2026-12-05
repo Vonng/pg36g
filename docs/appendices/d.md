@@ -297,5 +297,5 @@ ch28 creation/seal/archive/drop automation healthy?
 
 ---
 
-[返回附录目录](../) · [对象与证据速查](../b/) ·
+[返回附录目录](/appendices/) · [对象与证据速查](../b/) ·
 [ch04 分区决策门](/data-types-constraints/06/) · [查看全书目录](/toc/)

@@ -13,6 +13,7 @@ CHAPTERS_DATA = ROOT.join("data/chapters.yaml")
 README = ROOT.join("README.md")
 ARCHIVE = ROOT.join("archive/2026-07-29-pre-scaffold/docs")
 NESTED_SCAFFOLD_ARCHIVE = ROOT.join("archive/2026-07-29-nested-volume-scaffold/docs")
+CHAPTER_RETURN_HREF = %r{<a\b[^>]*\shref="([^"]+)"[^>]*>返回本章目录</a>}
 
 def fail_check(message)
   warn "FAIL: #{message}"
@@ -56,6 +57,14 @@ def built_target(build_dir, url_path)
   return candidate.join("index.html") if candidate.directory?
 
   build_dir.join(clean, "index.html")
+end
+
+def print_chapter_returns(path)
+  # Each print section carries the path of its original book page.
+  pages = path.read.split(/<section\b[^>]*\bdata-td-book-page="([^"]+)"[^>]*>/)
+  pages.drop(1).each_slice(2).to_h do |page, body|
+    [page, body.scan(CHAPTER_RETURN_HREF).flatten]
+  end
 end
 
 fail_check("missing #{CHAPTERS_DATA}") unless CHAPTERS_DATA.file?
@@ -161,7 +170,7 @@ chapters.each_with_index do |chapter, chapter_index|
       previous_section = chapter["sections"][section_index - 1]
       navigation_links << "[上一节：#{previous_section['title']}](../#{previous_section['slug']}/)"
     end
-    navigation_links << "[返回本章目录](../)"
+    navigation_links << "[返回本章目录](/#{chapter['slug']}/)"
     if section_index + 1 < chapter["sections"].length
       next_section = chapter["sections"][section_index + 1]
       navigation_links << "[下一节：#{next_section['title']}](../#{next_section['slug']}/)"
@@ -327,6 +336,7 @@ Dir.mktmpdir("pg36g-book-check") do |temporary|
     fail_check("Hugo build failed")
   end
 
+  whole_book_returns = print_chapter_returns(built_target(build_dir, "/_print/"))
   chapters.each do |chapter|
     alias_page = build_dir.join(format("ch%02d/index.html", chapter["number"]))
     fail_check("missing alias /ch#{format('%02d', chapter['number'])}/") unless alias_page.file?
@@ -337,6 +347,9 @@ Dir.mktmpdir("pg36g-book-check") do |temporary|
     fail_check("missing former nested chapter alias for #{chapter['id']}") unless nested_alias.file?
     fail_check("former nested chapter alias for #{chapter['id']} points to the wrong target") unless nested_alias.read.include?(expected_target)
 
+    expected_url = URI("https://pg36g.vonng.com#{expected_target}")
+    chapter_print_url = "/_print#{expected_target}"
+    chapter_print_returns = print_chapter_returns(built_target(build_dir, chapter_print_url))
     chapter["sections"].each do |section|
       nested_section_alias = build_dir.join(
         chapter["volume"],
@@ -348,14 +361,20 @@ Dir.mktmpdir("pg36g-book-check") do |temporary|
       fail_check("missing former nested section alias for #{section['id']}") unless nested_section_alias.file?
       fail_check("former nested section alias for #{section['id']} points to the wrong target") unless nested_section_alias.read.include?(expected_section_target)
 
-      # Source links use browser URL paths, not Hugo content-file references.
-      # Check the rendered destination too: an embedded link resolver can
-      # silently turn ../ into / while both targets still exist.
-      section_page = build_dir.join(chapter["slug"], section["slug"], "index.html")
-      return_link = section_page.read.match(/<a\b[^>]*href="([^"]+)"[^>]*>返回本章目录<\/a>/)
-      fail_check("#{section['id']} lost its rendered chapter return link") unless return_link
-      actual_return, = resolve_link(expected_section_target, return_link[1])
-      fail_check("#{section['id']} chapter return link points to #{actual_return.inspect}, expected #{expected_target}") unless actual_return == expected_target
+      section_dir = build_dir.join(chapter["slug"], section["slug"])
+      page_path = expected_section_target.chomp("/")
+      returns_by_output = {
+        expected_section_target => section_dir.join("index.html").read.scan(CHAPTER_RETURN_HREF).flatten,
+        "#{expected_section_target}index.md" => section_dir.join("index.md").read.scan(/\[返回本章目录\]\(([^)]+)\)/).flatten,
+        chapter_print_url => chapter_print_returns.fetch(page_path, []),
+        "/_print/" => whole_book_returns.fetch(page_path, [])
+      }
+      returns_by_output.each do |url, hrefs|
+        destinations = hrefs.map { |href| URI.join(expected_url, url, href) }
+        next if destinations == [expected_url]
+
+        fail_check("#{section['id']} in #{url} has chapter links #{hrefs.inspect}, expected one to #{expected_target}")
+      end
     end
   end
 
@@ -398,5 +417,5 @@ Dir.mktmpdir("pg36g-book-check") do |temporary|
   puts "PASS: 76 archived source files preserved (Finder metadata excluded)"
   puts "PASS: 302 nested-volume scaffold files preserved"
   puts "PASS: Hugo built successfully; #{checked_links} internal Markdown links resolved"
-  puts "PASS: #{all_section_pages.length} rendered chapter return links resolve to their owning chapters"
+  puts "PASS: all #{all_section_pages.length} formal sections link to their chapters in HTML, Markdown, chapter print and whole-book print"
 end

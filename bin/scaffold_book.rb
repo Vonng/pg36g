@@ -419,7 +419,7 @@ def section_body(chapter, section, global_ordinal)
 
   lines << "---"
   lines << ""
-  lines << "[返回本章目录](../) · [查看全书目录](/toc/) · [查看索引中心](/indexes/)"
+  lines << "[返回本章目录](#{chapter_url(chapter)}) · [查看全书目录](/toc/) · [查看索引中心](/indexes/)"
   lines.join("\n")
 end
 

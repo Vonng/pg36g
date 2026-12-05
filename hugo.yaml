@@ -175,7 +175,7 @@ params:
     pager_types: [book]
     keyboard_nav: true
     preset: paper
-    preset_menu: [paper, slate, ink, terminal]
+    preset_menu: [paper, slate, github, ink, news, terminal]
     dark_mode: true
     image_zoom: true
     page_context_menu:
