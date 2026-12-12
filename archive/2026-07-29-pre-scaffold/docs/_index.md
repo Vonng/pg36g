@@ -15,7 +15,7 @@ breadcrumbs: false
 [PostgreSQL 专家](https://vonng.com/pg)，[数据库老司机](https://vonng.com/db)，[云计算泥石流](https://vonng.com/cloud)。
 [**Pigsty：开源PG发行版**](https://pigsty.cc) 作者与创始人。
 架构师，DBA，全栈工程师 @ TanTan，Alibaba，Apple。
-[活跃](https://committers.top/china)[开源贡献者](https://gitstar-ranking.com/Vonng)，
+[活跃](https://www.star-history.com/vonng)[开源贡献者](https://gitstar-ranking.com/Vonng)，
 [DDIA](https://ddia.pigsty.io) / [PG Internal](https://pgint.vonng.com) 中文版译者，公众号：《老冯云数》主理人，数据库 KOL。
 
 
